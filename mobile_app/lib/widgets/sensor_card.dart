@@ -8,9 +8,10 @@ class SensorCard extends StatelessWidget {
   final Color color;
   final double progress;
   final String? status;
+  final String? rangeLabel;
 
   const SensorCard({
-    Key? key,
+    super.key,
     required this.title,
     required this.value,
     required this.unit,
@@ -18,146 +19,270 @@ class SensorCard extends StatelessWidget {
     required this.color,
     required this.progress,
     this.status,
-  }) : super(key: key);
+    this.rangeLabel,
+  });
 
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final clampedProgress = progress.clamp(0.0, 1.0);
+    final statusColor = _getStatusColor();
 
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        // ✅ Background adaptif dark/light
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
               ? [
-                  const Color(0xFF1E293B),
-                  const Color(0xFF1E293B).withOpacity(0.92)
+                  const Color(0xFF162733),
+                  const Color(0xFF101D26),
                 ]
-              : [Colors.white, Colors.white.withOpacity(0.98)],
+              : [
+                  Colors.white,
+                  Color.lerp(Colors.white, color, 0.035)!,
+                ],
         ),
-        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark ? color.withOpacity(0.25) : color.withOpacity(0.15),
-          width: 1,
+          color: isDark ? color.withOpacity(0.28) : color.withOpacity(0.18),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withOpacity(0.35)
-                : color.withOpacity(0.15),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+                ? Colors.black.withOpacity(0.42)
+                : color.withOpacity(0.12),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+            spreadRadius: -4,
           ),
+          if (!isDark)
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header with icon
-          Row(
-            children: [
-              // 🎨 Icon dengan gradient lembut
-              Container(
-                padding: const EdgeInsets.all(9),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Ambient glow di kanan atas
+            Positioned(
+              top: -28,
+              right: -24,
+              child: Container(
+                width: 96,
+                height: 96,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
                     colors: [
-                      color.withOpacity(0.22),
-                      color.withOpacity(0.08),
+                      color.withOpacity(isDark ? 0.24 : 0.16),
+                      color.withOpacity(0.0),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: color, size: 20),
               ),
-              const Spacer(),
-              if (status != null)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _getStatusColor().withOpacity(isDark ? 0.18 : 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color:
-                          _getStatusColor().withOpacity(isDark ? 0.35 : 0.25),
-                      width: 1,
-                    ),
+            ),
+            // Watermark icon halus di kanan bawah
+            Positioned(
+              bottom: -10,
+              right: -8,
+              child: Icon(
+                icon,
+                size: 68,
+                color: color.withOpacity(isDark ? 0.06 : 0.05),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              color,
+                              Color.lerp(color, Colors.black, 0.18)!,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(13),
+                          boxShadow: [
+                            BoxShadow(
+                              color: color.withOpacity(0.35),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Icon(icon, color: Colors.white, size: 20),
+                      ),
+                      const Spacer(),
+                      if (status != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color:
+                                statusColor.withOpacity(isDark ? 0.18 : 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color:
+                                  statusColor.withOpacity(isDark ? 0.4 : 0.28),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                status!,
+                                style: TextStyle(
+                                  color: statusColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  child: Text(
-                    status!,
+                  const Spacer(),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: _getStatusColor(),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
+                      fontWeight: FontWeight.w600,
                       letterSpacing: 0.2,
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Title (adaptif dark/light)
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.2,
-            ),
-          ),
-          const SizedBox(height: 4),
-
-          // Value
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: color,
-                  height: 1,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  unit,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                            height: 1.05,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        unit,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: color,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  // Custom dimensional progress gauge
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final barWidth = constraints.maxWidth * clampedProgress;
+                      return Container(
+                        height: 8,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.white.withOpacity(0.08)
+                              : color.withOpacity(0.10),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.easeOutCubic,
+                            width: barWidth < 8 && clampedProgress > 0
+                                ? 8
+                                : barWidth,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  color.withOpacity(0.75),
+                                  color,
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: clampedProgress > 0
+                                  ? [
+                                      BoxShadow(
+                                        color: color.withOpacity(0.45),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  if (rangeLabel != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      rangeLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFF64748B)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Progress bar (adaptif dark/light)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              backgroundColor: color.withOpacity(isDark ? 0.15 : 0.1),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-              minHeight: 6,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  // ✅ Logic status color TETAP SAMA PERSIS
   Color _getStatusColor() {
     if (status == 'Ideal' || status == 'Normal') return const Color(0xFF10B981);
     if (status == 'Kering' || status == 'Panas' || status == 'Dingin') {
@@ -165,6 +290,6 @@ class SensorCard extends StatelessWidget {
     }
     if (status == 'Tidak Ideal') return const Color(0xFFEF4444);
     if (status == 'Basah') return const Color(0xFF3B82F6);
-    return Colors.grey;
+    return const Color(0xFF94A3B8);
   }
 }

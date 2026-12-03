@@ -30,6 +30,12 @@ class NotificationService {
       },
     );
 
+    // Request permission untuk Android 13+ (API 33+)
+    await _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+
     // Request permission untuk iOS
     await _notificationsPlugin
         .resolvePlatformSpecificImplementation<
@@ -49,9 +55,11 @@ class NotificationService {
     required String payload,
   }) async {
     // 1. Tentukan warna berdasarkan tipe (INI NILAI RUNTIME, JADI TIDAK BISA CONST)
-    final Color notifColor = payload == 'warning'
-        ? const Color(0xFFFF9800) // Orange
-        : const Color(0xFF4CAF50); // Hijau
+    final Color notifColor = payload == 'error'
+        ? const Color(0xFFEF4444) // Merah
+        : payload == 'warning'
+            ? const Color(0xFFFF9800) // Orange
+            : const Color(0xFF4CAF50); // Hijau
 
     // 2. Android Details (UBAH 'const' MENJADI 'final' KARENA MEMAKAI notifColor)
     final AndroidNotificationDetails androidDetails =

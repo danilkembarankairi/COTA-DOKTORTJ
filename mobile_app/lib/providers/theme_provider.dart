@@ -18,8 +18,10 @@ class ThemeProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final themeString = prefs.getString(_themeKey);
 
-    if (themeString != null) {
-      _themeMode = themeString == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    if (themeString == 'dark') {
+      _themeMode = ThemeMode.dark;
+    } else if (themeString == 'light') {
+      _themeMode = ThemeMode.light;
     } else {
       // Default: ikuti sistem
       _themeMode = ThemeMode.system;

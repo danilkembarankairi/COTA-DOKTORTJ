@@ -72,20 +72,20 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
   static const List<String> _emojiOptions = [
     '👨‍🌾',
-    '👩‍',
-    '‍🌾',
+    '👩‍🌾',
     '🌱',
     '🌿',
     '🌾',
     '💧',
     '🌻',
     '🍅',
-    '️',
+    '🌶️',
     '🥕',
     '🌽',
     '🍇',
     '🍓',
-    '',
+    '🍀',
+    '🪴',
     '🌳',
     '☀️',
     '🌧️',
@@ -407,37 +407,34 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   Widget build(BuildContext context) {
     final authService = Provider.of<AuthService>(context);
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.isDarkMode; // 🌙
+    final isDark = Theme.of(context).brightness == Brightness.dark; // 🌙
     final userName = authService.user?.name ?? 'User';
     final userEmail = authService.user?.email ?? '-';
     final userRole = authService.user?.role ?? 'farmer';
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          // 🎨 HEADER (adaptif: emerald dalam saat dark)
+          // 🎨 HEADER HIJAU GELAP RINGKAS (selaras dengan Dashboard & Pompa Utama)
           Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
+              gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        const Color(0xFF022C22),
-                        const Color(0xFF064E3B),
-                        const Color(0xFF065F46),
-                        const Color(0xFF022C22),
-                      ]
-                    : [
-                        const Color(0xFF10B981),
-                        const Color(0xFF059669),
-                        const Color(0xFF047857),
-                        const Color(0xFF065F46),
-                      ],
+                colors: [
+                  Color(0xFF0F2922),
+                  Color(0xFF163A30),
+                ],
               ),
+              boxShadow: [
+                BoxShadow(
+                  color:
+                      const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: Stack(
               children: [
@@ -468,7 +465,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 20, 14),
                     child: Column(
                       children: [
                         Row(
@@ -503,7 +500,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             const Spacer(),
                           ],
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 12),
                         Row(
                           children: [
                             GestureDetector(
@@ -511,10 +508,10 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                               child: Stack(
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.all(3),
-                                    decoration: BoxDecoration(
+                                    padding: const EdgeInsets.all(2.5),
+                                    decoration: const BoxDecoration(
                                       shape: BoxShape.circle,
-                                      gradient: const LinearGradient(
+                                      gradient: LinearGradient(
                                         colors: [
                                           Colors.white,
                                           Color(0xFFD1FAE5),
@@ -522,8 +519,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                       ),
                                     ),
                                     child: Container(
-                                      width: 64,
-                                      height: 64,
+                                      width: 52,
+                                      height: 52,
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         shape: BoxShape.circle,
@@ -734,8 +731,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             iconBg: const Color(0xFFEDE9FE),
                             title: 'Mode Gelap',
                             subtitle: 'Tampilan gelap untuk kenyamanan mata',
-                            value: themeProvider.isDarkMode,
-                            onChanged: (v) => themeProvider.toggleTheme(),
+                            value: isDark,
+                            onChanged: (v) => themeProvider
+                                .setTheme(v ? ThemeMode.dark : ThemeMode.light),
                           ),
                         ],
                       ),

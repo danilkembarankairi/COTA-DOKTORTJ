@@ -108,14 +108,23 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }
   }
 
-  void _toggleScheduleOptimistic(String id, bool isActive, int index) {
+  Future<void> _toggleScheduleOptimistic(
+      String id, bool isActive, int index) async {
     setState(() {
       _schedules[index]['isActive'] = isActive;
     });
 
-    ApiService.updateSchedule(id, {'isActive': isActive}).catchError((e) {
+    try {
+      final res = await ApiService.updateSchedule(id, {'isActive': isActive});
+      if (res['success'] != true) {
+        throw Exception(res['message'] ?? 'Gagal mengubah status');
+      }
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _schedules[index]['isActive'] = !isActive;
+        if (index < _schedules.length) {
+          _schedules[index]['isActive'] = !isActive;
+        }
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -123,48 +132,46 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating),
       );
-    });
+    }
   }
 
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 58,
+        backgroundColor: const Color(0xFF0F2922),
         title: const Text(
           'Jadwal Penyiraman',
           style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
             color: Colors.white,
           ),
         ),
         flexibleSpace: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [
-                      Color(0xFF022C22),
-                      Color(0xFF064E3B),
-                      Color(0xFF065F46),
-                      Color(0xFF022C22),
-                    ]
-                  : const [
-                      Color(0xFF10B981),
-                      Color(0xFF059669),
-                      Color(0xFF047857),
-                      Color(0xFF064E3B),
-                    ],
-              stops: const [0.0, 0.3, 0.7, 1.0],
+              colors: [
+                Color(0xFF0F2922),
+                Color(0xFF163A30),
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
         ),
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
@@ -380,13 +387,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       6: 'Sabtu'
     };
     final daysList = schedule['days'] is List ? schedule['days'] as List : [];
-    final daysText = daysList
+    final dayLabels = daysList
         .map((d) {
           int dayInt = int.tryParse(d.toString()) ?? 0;
           return daysMap[dayInt] ?? '';
         })
         .where((d) => d.isNotEmpty)
-        .join(', ');
+        .toList();
 
     final isActive = schedule['isActive'] ?? false;
     final name = schedule['name'] ?? 'Tanpa Nama';
@@ -398,101 +405,132 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: isDark ? Theme.of(context).cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-            color: isActive
-                ? const Color(0xFF10B981).withOpacity(isDark ? 0.5 : 0.2)
-                : (isDark
-                    ? Colors.white.withOpacity(0.06)
-                    : Colors.grey.shade100)),
+          color: isActive
+              ? const Color(0xFF10B981).withOpacity(isDark ? 0.45 : 0.28)
+              : (isDark
+                  ? Colors.white.withOpacity(0.06)
+                  : const Color(0xFFDCE7E2)),
+          width: isActive ? 1.4 : 1,
+        ),
         boxShadow: [
           BoxShadow(
             color: isActive
-                ? const Color(0xFF10B981).withOpacity(isDark ? 0.2 : 0.1)
-                : Colors.black.withOpacity(isDark ? 0.25 : 0.04),
-            blurRadius: isActive ? 16 : 12,
-            offset: const Offset(0, 4),
+                ? const Color(0xFF10B981).withOpacity(isDark ? 0.20 : 0.12)
+                : Colors.black.withOpacity(isDark ? 0.32 : 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+            spreadRadius: -4,
           ),
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
+                // Digital Time Badge
                 Container(
-                  width: 52,
-                  height: 52,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: isActive
-                          ? [const Color(0xFF10B981), const Color(0xFF059669)]
+                          ? [const Color(0xFF10B981), const Color(0xFF047857)]
                           : isDark
-                              ? [Colors.grey.shade700, Colors.grey.shade800]
-                              : [Colors.grey.shade300, Colors.grey.shade400],
+                              ? [
+                                  const Color(0xFF1E3240),
+                                  const Color(0xFF162530)
+                                ]
+                              : [
+                                  const Color(0xFFF1F5F9),
+                                  const Color(0xFFE2E8F0)
+                                ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isActive
-                            ? const Color(0xFF10B981).withOpacity(0.3)
-                            : Colors.grey.withOpacity(0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                    boxShadow: isActive
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF10B981).withOpacity(0.32),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        startTime,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                          color: isActive
+                              ? Colors.white
+                              : (isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF334155)),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$duration mnt',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isActive
+                              ? Colors.white.withOpacity(0.9)
+                              : (isDark
+                                  ? Colors.grey.shade400
+                                  : const Color(0xFF64748B)),
+                        ),
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.water_drop_rounded,
-                      color: Colors.white, size: 26),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A)),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF0F172A),
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(Icons.access_time_rounded,
-                              size: 14,
-                              color: isDark
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade500),
-                          const SizedBox(width: 4),
-                          Text(startTime,
-                              style: TextStyle(
-                                  color: isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500)),
-                          const SizedBox(width: 12),
-                          Icon(Icons.timer_outlined,
-                              size: 14,
-                              color: isDark
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade500),
-                          const SizedBox(width: 4),
-                          Text('$duration Menit',
-                              style: TextStyle(
-                                  color: isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500)),
-                        ],
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? const Color(0xFF10B981).withOpacity(0.14)
+                              : Colors.grey.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          isActive ? 'Jadwal Aktif' : 'Nonaktif',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: isActive
+                                ? const Color(0xFF10B981)
+                                : Colors.grey,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -509,46 +547,46 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ],
             ),
           ),
-          if (daysText.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color:
-                    const Color(0xFF10B981).withOpacity(isDark ? 0.10 : 0.05),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(20),
-                  bottomRight: Radius.circular(20),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.calendar_today_rounded,
-                      size: 14,
+          if (dayLabels.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: dayLabels.map((day) {
+                  return Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
                       color: isActive
-                          ? (isDark
-                              ? const Color(0xFF6EE7B7)
-                              : const Color(0xFF059669))
+                          ? const Color(0xFF10B981)
+                              .withOpacity(isDark ? 0.16 : 0.10)
                           : (isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade500)),
-                  const SizedBox(width: 8),
-                  Expanded(
+                              ? Colors.white.withOpacity(0.05)
+                              : const Color(0xFFF1F5F9)),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: isActive
+                            ? const Color(0xFF10B981).withOpacity(0.28)
+                            : Colors.transparent,
+                      ),
+                    ),
                     child: Text(
-                      daysText,
+                      day,
                       style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: isActive
                             ? (isDark
-                                ? const Color(0xFFA7F3D0)
+                                ? const Color(0xFF6EE7B7)
                                 : const Color(0xFF047857))
                             : (isDark
                                 ? Colors.grey.shade400
-                                : Colors.grey.shade600),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                                : const Color(0xFF64748B)),
                       ),
                     ),
-                  ),
-                ],
+                  );
+                }).toList(),
               ),
             ),
           Padding(
@@ -631,38 +669,36 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 58,
+        backgroundColor: const Color(0xFF0F2922),
         title: const Text(
           'Tambah Jadwal',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
             color: Colors.white,
-            fontSize: 18,
+            fontSize: 17,
           ),
         ),
         flexibleSpace: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [
-                      Color(0xFF022C22),
-                      Color(0xFF064E3B),
-                      Color(0xFF065F46),
-                      Color(0xFF022C22),
-                    ]
-                  : const [
-                      Color(0xFF10B981),
-                      Color(0xFF059669),
-                      Color(0xFF047857),
-                      Color(0xFF064E3B),
-                    ],
-              stops: const [0.0, 0.3, 0.7, 1.0],
+              colors: [
+                Color(0xFF0F2922),
+                Color(0xFF163A30),
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
         ),
         leading: IconButton(
@@ -1053,42 +1089,40 @@ class _EditScheduleScreenState extends State<EditScheduleScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 58,
+        backgroundColor: const Color(0xFF0F2922),
         title: const Text(
           'Edit Jadwal',
           style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
             color: Colors.white,
           ),
         ),
         flexibleSpace: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [
-                      Color(0xFF022C22),
-                      Color(0xFF064E3B),
-                      Color(0xFF065F46),
-                      Color(0xFF022C22),
-                    ]
-                  : const [
-                      Color(0xFF10B981),
-                      Color(0xFF059669),
-                      Color(0xFF047857),
-                      Color(0xFF064E3B),
-                    ],
-              stops: const [0.0, 0.3, 0.7, 1.0],
+              colors: [
+                Color(0xFF0F2922),
+                Color(0xFF163A30),
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
         ),
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,

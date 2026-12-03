@@ -15,38 +15,36 @@ class _DeviceManagementScreenState extends State<DeviceManagementScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 58,
+        backgroundColor: const Color(0xFF0F2922),
         title: const Text(
           'Manajemen Device',
           style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
             color: Colors.white,
           ),
         ),
         flexibleSpace: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [
-                      Color(0xFF022C22),
-                      Color(0xFF064E3B),
-                      Color(0xFF065F46),
-                      Color(0xFF022C22),
-                    ]
-                  : const [
-                      Color(0xFF10B981),
-                      Color(0xFF059669),
-                      Color(0xFF047857),
-                      Color(0xFF064E3B),
-                    ],
-              stops: const [0.0, 0.3, 0.7, 1.0],
+              colors: [
+                Color(0xFF0F2922),
+                Color(0xFF163A30),
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
         ),
         elevation: 0,
@@ -192,22 +190,23 @@ class _DeviceManagementScreenState extends State<DeviceManagementScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: isDark ? Theme.of(context).cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isActive
-              ? const Color(0xFF10B981).withOpacity(isDark ? 0.5 : 0.3)
+              ? const Color(0xFF10B981).withOpacity(isDark ? 0.55 : 0.35)
               : (isDark
-                  ? Colors.white.withOpacity(0.06)
-                  : Colors.grey.shade200),
-          width: isActive ? 2 : 1,
+                  ? Colors.white.withOpacity(0.07)
+                  : const Color(0xFFDCE7E2)),
+          width: isActive ? 1.8 : 1,
         ),
         boxShadow: [
           BoxShadow(
             color: isActive
-                ? const Color(0xFF10B981).withOpacity(isDark ? 0.2 : 0.1)
-                : Colors.black.withOpacity(isDark ? 0.25 : 0.04),
-            blurRadius: isActive ? 16 : 12,
-            offset: const Offset(0, 4),
+                ? const Color(0xFF10B981).withOpacity(isDark ? 0.22 : 0.14)
+                : Colors.black.withOpacity(isDark ? 0.32 : 0.06),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+            spreadRadius: -4,
           ),
         ],
       ),
@@ -378,7 +377,10 @@ class _DeviceManagementScreenState extends State<DeviceManagementScreen> {
                               ),
                               backgroundColor: Color(0xFF10B981),
                               behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.all(Radius.circular(12)),
+                              ),
                             ),
                           );
                         }

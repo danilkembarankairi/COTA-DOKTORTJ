@@ -224,7 +224,7 @@ function checkPhAndNotify(ph, phMin, phMax, deviceId) {
     if (lastPhStatus === "normal") {
       sendNotification(
         "warning",
-        `⚠️ pH tanah buruk: ${ph}. Range normal: ${phMin} - ${phMax}`,
+        `⚠️ pH air buruk: ${ph}. Range normal: ${phMin} - ${phMax}`,
         deviceId,
       );
       lastPhStatus = "bad";
@@ -232,14 +232,14 @@ function checkPhAndNotify(ph, phMin, phMax, deviceId) {
     } else if (now - lastBadPhNotificationTime >= PH_REMINDER_INTERVAL_MS) {
       sendNotification(
         "warning",
-        `⚠️ pH masih buruk: ${ph}. Mohon cek kondisi tanah.`,
+        `⚠️ pH air masih buruk: ${ph}. Mohon cek kondisi air.`,
         deviceId,
       );
       lastBadPhNotificationTime = now;
     }
   } else {
     if (lastPhStatus === "bad") {
-      sendNotification("success", `✅ pH kembali normal: ${ph}`, deviceId);
+      sendNotification("success", `✅ pH air kembali normal: ${ph}`, deviceId);
       lastPhStatus = "normal";
       lastBadPhNotificationTime = 0;
     }

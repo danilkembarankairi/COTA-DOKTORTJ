@@ -11,40 +11,36 @@ class NotificationHistoryScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
-
-      // ===== APP BAR SAMA SEPERTI CHARTS SCREEN =====
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 58,
+        backgroundColor: const Color(0xFF0F2922),
         title: const Text(
           'Riwayat Notifikasi',
           style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
             color: Colors.white,
           ),
         ),
         flexibleSpace: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [
-                      Color(0xFF022C22),
-                      Color(0xFF064E3B),
-                      Color(0xFF065F46),
-                      Color(0xFF022C22),
-                    ]
-                  : const [
-                      Color(0xFF10B981),
-                      Color(0xFF059669),
-                      Color(0xFF047857),
-                      Color(0xFF064E3B),
-                    ],
-              stops: const [0.0, 0.3, 0.7, 1.0],
+              colors: [
+                Color(0xFF0F2922),
+                Color(0xFF163A30),
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
         ),
         elevation: 0,
@@ -65,12 +61,14 @@ class NotificationHistoryScreen extends StatelessWidget {
               itemCount: history.length,
               itemBuilder: (context, index) {
                 final notif = history[index];
-                final isWarning = notif['type'] == 'warning';
+                final type =
+                    (notif['type'] ?? 'info').toString().toLowerCase();
                 final time = notif['time'] as DateTime;
                 final message = notif['message'] ?? 'Tidak ada pesan';
 
                 return _buildNotificationCard(
-                  isWarning,
+                  context,
+                  type,
                   message,
                   time,
                   isDark,
@@ -133,35 +131,55 @@ class NotificationHistoryScreen extends StatelessWidget {
   }
 
   Widget _buildNotificationCard(
-    bool isWarning,
+    BuildContext context,
+    String type,
     String message,
     DateTime time,
     bool isDark,
   ) {
+    final isError = type == 'error';
+    final isWarning = type == 'warning';
+
     // Tentukan warna berdasarkan jenis notifikasi
-    final themeColor =
-        isWarning ? const Color(0xFFF97316) : const Color(0xFF10B981);
+    final themeColor = isError
+        ? const Color(0xFFEF4444)
+        : (isWarning ? const Color(0xFFF97316) : const Color(0xFF10B981));
 
-    final iconBgColor = isWarning
-        ? (isDark ? const Color(0xFF431407) : const Color(0xFFFEF3C7))
-        : (isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5));
+    final iconBgColor = isError
+        ? (isDark ? const Color(0xFF450A0A) : const Color(0xFFFEE2E2))
+        : isWarning
+            ? (isDark ? const Color(0xFF431407) : const Color(0xFFFEF3C7))
+            : (isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5));
 
-    final icon = isWarning
-        ? Icons.warning_amber_rounded
-        : Icons.check_circle_outline_rounded;
+    final icon = isError
+        ? Icons.error_outline_rounded
+        : isWarning
+            ? Icons.warning_amber_rounded
+            : Icons.check_circle_outline_rounded;
+
+    final iconColor = isError
+        ? (isDark ? const Color(0xFFFCA5A5) : themeColor)
+        : isWarning
+            ? (isDark ? const Color(0xFFFB923C) : themeColor)
+            : (isDark ? const Color(0xFF6EE7B7) : themeColor);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? Theme.of(context).cardColor : Colors.white,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: themeColor.withOpacity(isDark ? 0.3 : 0.2),
+          color: themeColor.withOpacity(isDark ? 0.32 : 0.22),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: themeColor.withOpacity(isDark ? 0.08 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: isDark
+                ? Colors.black.withOpacity(0.32)
+                : themeColor.withOpacity(0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+            spreadRadius: -3,
           ),
         ],
       ),
@@ -179,9 +197,7 @@ class NotificationHistoryScreen extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                color: isWarning
-                    ? (isDark ? const Color(0xFFFB923C) : themeColor)
-                    : (isDark ? const Color(0xFF6EE7B7) : themeColor),
+                color: iconColor,
                 size: 24,
               ),
             ),

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
-import '../services/auth_service.dart';
 import '../config/api_config.dart';
 import '../providers/device_provider.dart';
 import '../services/storage_service.dart';
@@ -34,12 +33,11 @@ class _ChartsScreenState extends State<ChartsScreen> {
   int _dataLength = 0;
   DateTime? _lastUpdated;
 
-  // Color palette yang lebih sophisticated
-  static const Color _primaryGreen = Color.fromARGB(255, 93, 138, 123);
-  static const Color _accentBlue = Color(0xFF3B82F6);
-  static const Color _accentOrange = Color(0xFFF97316);
-  static const Color _accentPurple = Color(0xFFA855F7);
-  static const Color _bgLight = Color(0xFFF8FAFC);
+  // Color palette COTA Emerald-Teal
+  static const Color _primaryGreen = Color(0xFF059669);
+  static const Color _accentBlue = Color(0xFF2563EB);
+  static const Color _accentOrange = Color(0xFFEA580C);
+  static const Color _accentPurple = Color(0xFF9333EA);
   static const Color _textPrimary = Color(0xFF0F172A);
   static const Color _textSecondary = Color(0xFF64748B);
 
@@ -65,12 +63,18 @@ class _ChartsScreenState extends State<ChartsScreen> {
     if (!mounted) return;
     setState(() => _isLoading = true);
 
-    final authService = Provider.of<AuthService>(context, listen: false);
     final deviceProvider = Provider.of<DeviceProvider>(context, listen: false);
-    final token = authService.user?.token;
 
     // ✅ Filter by deviceId untuk multi-device support
     final deviceId = deviceProvider.selectedDevice?.deviceId;
+    if (deviceId == null || deviceId.isEmpty) {
+      _moistureSpots = [];
+      _temperatureSpots = [];
+      _phSpots = [];
+      _dataLength = 0;
+      setState(() => _isLoading = false);
+      return;
+    }
 
     // ✅ PAKAI ENDPOINT /aggregate (rata-rata per interval: 5m/1h/1d)
     // Ini membuat grafik 24 jam / 7 hari / 30 hari benar-benar mewakili
@@ -78,10 +82,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
     // Format response tetap sama (moisture, temperature, ph) → parsing kompatibel.
     final aggregatePath =
         ApiConfig.endpointSensorsHistory.replaceFirst('/history', '/aggregate');
-    String url = '${ApiConfig.baseUrl}$aggregatePath?range=$_selectedRange';
-    if (deviceId != null && deviceId.isNotEmpty) {
-      url += '&deviceId=${Uri.encodeComponent(deviceId)}';
-    }
+    final String url =
+        '${ApiConfig.baseUrl}$aggregatePath?range=$_selectedRange&deviceId=${Uri.encodeComponent(deviceId)}';
 
     debugPrint('📊 [CHARTS] Memuat data: $url');
 
@@ -92,6 +94,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
         Uri.parse(url),
         headers: {
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
           if (token != null) 'Authorization': 'Bearer $token',
         },
       );
@@ -188,56 +191,74 @@ class _ChartsScreenState extends State<ChartsScreen> {
     final deviceProvider = Provider.of<DeviceProvider>(context);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: 58,
+        backgroundColor: const Color(0xFF0F2922),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Analitik Sensor',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
                     color: Colors.white)),
             if (deviceProvider.selectedDevice != null)
               Text(
                 deviceProvider.selectedDevice!.deviceName,
-                style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w500),
+                style: TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white.withOpacity(0.80),
+                    fontWeight: FontWeight.w600),
               ),
           ],
         ),
         flexibleSpace: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [
-                      Color(0xFF022C22),
-                      Color(0xFF064E3B),
-                      Color(0xFF065F46),
-                      Color(0xFF022C22),
-                    ]
-                  : const [
-                      Color(0xFF10B981),
-                      Color(0xFF059669),
-                      Color(0xFF047857),
-                      Color(0xFF064E3B),
-                    ],
-              stops: const [0.0, 0.3, 0.7, 1.0],
+              colors: [
+                Color(0xFF0F2922),
+                Color(0xFF163A30),
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
         ),
         elevation: 0,
         centerTitle: false,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: _loadHistoricalData,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: _loadHistoricalData,
+                child: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white.withOpacity(0.22)),
+                  ),
+                  child: const Icon(Icons.refresh_rounded,
+                      color: Colors.white, size: 20),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -259,7 +280,9 @@ class _ChartsScreenState extends State<ChartsScreen> {
               const SizedBox(height: 24),
 
               // Charts
-              if (_isLoading)
+              if (deviceProvider.selectedDevice == null)
+                _buildNoDeviceState(isDark)
+              else if (_isLoading)
                 const Center(
                     child: Padding(
                         padding: EdgeInsets.all(40),
@@ -298,8 +321,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
                     ),
                     const SizedBox(height: 20),
                     _buildChartCard(
-                      title: 'pH Tanah',
-                      subtitle: 'Soil Acidity Level',
+                      title: 'pH Air',
+                      subtitle: 'Water Acidity Level',
                       icon: Icons.science,
                       color: _accentPurple,
                       spots: _phSpots,
@@ -324,7 +347,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade800 : Colors.white,
+        color: isDark ? Theme.of(context).cardColor : Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -355,11 +378,24 @@ class _ChartsScreenState extends State<ChartsScreen> {
           }
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
-            color: isSelected ? _primaryGreen : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            gradient: isSelected
+                ? const LinearGradient(
+                    colors: [Color(0xFF10B981), Color(0xFF059669)],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: const Color(0xFF10B981).withOpacity(0.32),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
           ),
           child: Center(
             child: Text(
@@ -368,7 +404,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                 color: isSelected
                     ? Colors.white
                     : (isDark ? Colors.grey.shade400 : Colors.grey.shade600),
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 fontSize: 13,
               ),
             ),
@@ -382,10 +418,12 @@ class _ChartsScreenState extends State<ChartsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade800 : Colors.white,
+        color: isDark ? Theme.of(context).cardColor : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-            color: isDark ? Colors.grey.shade700 : Colors.grey.shade200),
+            color: isDark
+                ? Colors.white.withOpacity(0.08)
+                : Colors.grey.shade200),
       ),
       child: Row(
         children: [
@@ -445,6 +483,40 @@ class _ChartsScreenState extends State<ChartsScreen> {
     );
   }
 
+  Widget _buildNoDeviceState(bool isDark) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.devices_rounded,
+                size: 64,
+                color: isDark ? Colors.grey.shade600 : Colors.grey.shade300),
+            const SizedBox(height: 16),
+            Text(
+              'Pilih Device Dahulu',
+              style: TextStyle(
+                color: isDark ? Colors.white : _textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Silakan pilih atau tambahkan device di Dashboard terlebih dahulu untuk melihat grafik analitik.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isDark ? Colors.grey.shade400 : _textSecondary,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildEmptyState(bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 60),
@@ -491,15 +563,20 @@ class _ChartsScreenState extends State<ChartsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade800 : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? Theme.of(context).cardColor : Colors.white,
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-            color: isDark ? Colors.grey.shade700 : Colors.grey.shade100),
+            color: isDark
+                ? color.withOpacity(0.22)
+                : color.withOpacity(0.16)),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
+            color: isDark
+                ? Colors.black.withOpacity(0.35)
+                : color.withOpacity(0.10),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+            spreadRadius: -4,
           ),
         ],
       ),
@@ -598,7 +675,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade700 : Colors.grey.shade50,
+        color: isDark ? Colors.white.withOpacity(0.06) : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -657,13 +734,17 @@ class _ChartsScreenState extends State<ChartsScreen> {
           sideTitles: SideTitles(
             showTitles: true,
             reservedSize: 30,
+            interval: spots.length > 1 ? (spots.length - 1) / 2 : 1,
             getTitlesWidget: (value, meta) {
               String label = '';
-              if (value == 0)
+              if ((value - meta.min).abs() < 0.01) {
                 label = 'Awal';
-              else if (value == meta.max)
+              } else if ((value - meta.max).abs() < 0.01 && meta.max > 0) {
                 label = 'Akhir';
-              else if (value == meta.max / 2) label = 'Tengah';
+              } else if (meta.max > 1 &&
+                  (value - (meta.max / 2)).abs() < 0.01) {
+                label = 'Tengah';
+              }
 
               return Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -683,7 +764,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
       borderData: FlBorderData(show: false),
       lineTouchData: LineTouchData(
         touchTooltipData: LineTouchTooltipData(
-          tooltipBgColor: isDark ? Colors.grey.shade800 : Colors.white,
+          tooltipBgColor: isDark ? Theme.of(context).cardColor : Colors.white,
           tooltipRoundedRadius: 8,
           tooltipPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

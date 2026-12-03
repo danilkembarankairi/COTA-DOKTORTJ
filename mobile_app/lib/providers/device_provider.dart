@@ -54,6 +54,13 @@ class DeviceProvider extends ChangeNotifier {
     return _selectedDevice!.lastSeen.isAfter(fiveMinutesAgo);
   }
 
+  void clear() {
+    _devices = [];
+    _selectedDevice = null;
+    _isLoading = false;
+    notifyListeners();
+  }
+
   // ✅ HELPER: Ambil token dari storage (lebih reliable dari authService.user?.token)
   Future<String?> _getToken() async {
     return await StorageService.getToken();
@@ -75,7 +82,10 @@ class DeviceProvider extends ChangeNotifier {
 
       final response = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/api/device/my-devices'), // ✅ +/api
-        headers: {'Authorization': 'Bearer $token'},
+        headers: {
+          'Authorization': 'Bearer $token',
+          'ngrok-skip-browser-warning': 'true',
+        },
       );
 
       debugPrint('📡 [FETCH DEVICES] Status: ${response.statusCode}');
@@ -183,6 +193,7 @@ class DeviceProvider extends ChangeNotifier {
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
         },
         body: jsonEncode({
           'deviceId': deviceId,
@@ -215,6 +226,7 @@ class DeviceProvider extends ChangeNotifier {
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
         },
         body: jsonEncode({
           'deviceName': deviceName,
@@ -243,6 +255,7 @@ class DeviceProvider extends ChangeNotifier {
         Uri.parse('${ApiConfig.baseUrl}/api/device/$id'), // ✅ +/api
         headers: {
           'Authorization': 'Bearer $token',
+          'ngrok-skip-browser-warning': 'true',
         },
       );
 
@@ -264,11 +277,12 @@ class DeviceProvider extends ChangeNotifier {
       final token = await _getToken();
       if (token == null) return false;
 
-      final response = await http.patch(
-        Uri.parse('${ApiConfig.baseUrl}/api/device/$id/status'), // ✅ +/api
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}/api/device/$id'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
         },
         body: jsonEncode({'isActive': isActive}),
       );

@@ -138,7 +138,9 @@ class _ThresholdScreenState extends State<ThresholdScreen> {
                 ),
                 backgroundColor: Color(0xFF10B981),
                 behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
               ),
             );
             await _loadThreshold();
@@ -169,9 +171,7 @@ class _ThresholdScreenState extends State<ThresholdScreen> {
     // ✅ BARU: tampilkan pesan kalau belum ada device
     if (_activeDeviceId == null && !_isLoading) {
       return Scaffold(
-        backgroundColor: isDark
-            ? Theme.of(context).scaffoldBackgroundColor
-            : const Color(0xFFF8FAFC),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: _buildAppBar(isDark),
         body: Center(
           child: Column(
@@ -225,9 +225,7 @@ class _ThresholdScreenState extends State<ThresholdScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(isDark),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -436,8 +434,8 @@ class _ThresholdScreenState extends State<ThresholdScreen> {
               const SizedBox(height: 12),
 
               _buildModernInputCard(
-                title: 'pH Tanah',
-                subtitle: 'Tingkat keasaman tanah',
+                title: 'pH Air',
+                subtitle: 'Tingkat keasaman air',
                 icon: Icons.science_rounded,
                 iconBgColor: const Color(0xFFEDE9FE),
                 iconColor: const Color(0xFF7C3AED),
@@ -515,34 +513,33 @@ class _ThresholdScreenState extends State<ThresholdScreen> {
 
   AppBar _buildAppBar(bool isDark) {
     return AppBar(
+      toolbarHeight: 58,
+      backgroundColor: const Color(0xFF0F2922),
       title: const Text(
         'Pengaturan Threshold',
         style: TextStyle(
-          fontWeight: FontWeight.w700,
-          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          fontSize: 17,
           color: Colors.white,
         ),
       ),
       flexibleSpace: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
+          gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: isDark
-                ? const [
-                    Color(0xFF022C22),
-                    Color(0xFF064E3B),
-                    Color(0xFF065F46),
-                    Color(0xFF022C22),
-                  ]
-                : const [
-                    Color(0xFF10B981),
-                    Color(0xFF059669),
-                    Color(0xFF047857),
-                    Color(0xFF064E3B),
-                  ],
-            stops: const [0.0, 0.3, 0.7, 1.0],
+            colors: [
+              Color(0xFF0F2922),
+              Color(0xFF163A30),
+            ],
           ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF064E3B).withOpacity(isDark ? 0.35 : 0.18),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
       ),
       elevation: 0,
@@ -584,15 +581,21 @@ class _ThresholdScreenState extends State<ThresholdScreen> {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? Theme.of(context).cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.06) : Colors.grey.shade100,
+          color: isDark
+              ? iconColor.withOpacity(0.24)
+              : iconColor.withOpacity(0.16),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.25 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: isDark
+                ? Colors.black.withOpacity(0.32)
+                : iconColor.withOpacity(0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+            spreadRadius: -3,
           ),
         ],
       ),

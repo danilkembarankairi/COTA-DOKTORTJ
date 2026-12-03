@@ -1,5 +1,8 @@
 class ApiConfig {
-  static const String baseUrl = 'https://flatworm-pout-synopses.ngrok-free.dev';
+  // Android Emulator (Android Studio) -> localhost PC
+  // Untuk HP fisik via WiFi, ganti dengan IP LAN PC (misal: http://192.168.x.x:3000)
+  // atau URL ngrok: https://flatworm-pout-synopses.ngrok-free.dev
+  static const String baseUrl = 'http://10.0.2.2:3000';
 
   // MQTT Configuration
   static const String mqttBroker = 'broker.hivemq.com';

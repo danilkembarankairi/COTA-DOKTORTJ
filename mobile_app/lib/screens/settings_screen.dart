@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
+import '../services/mqtt_service.dart';
+import '../providers/device_provider.dart';
 import 'threshold_screen.dart';
 import 'device_management_screen.dart';
 import 'login_screen.dart';
@@ -160,15 +162,12 @@ class _SettingsScreenState extends State<SettingsScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark; // 🌙
     final userName = authService.user?.name ?? 'Petani';
     final userEmail = authService.user?.email ?? 'user@cota.com';
-    final firstName = userName.split(' ').first;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          // 🌿 HEADER PREMIUM DENGAN ANIMATED GRADIENT (adaptif dark)
+          // 🌿 HEADER HIJAU GELAP RINGKAS (SEWARNA DENGAN POMPA IRIGASI UTAMA)
           AnimatedBuilder(
             animation: _gradientAnimation,
             builder: (context, child) {
@@ -177,38 +176,20 @@ class _SettingsScreenState extends State<SettingsScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [
-                            // 🌙 GELAP: emerald dalam (tidak nabrak)
-                            const Color(0xFF022C22),
-                            Color.lerp(
-                              const Color(0xFF064E3B),
-                              const Color(0xFF065F46),
-                              _gradientAnimation.value,
-                            )!,
-                            const Color(0xFF064E3B),
-                            const Color(0xFF022C22),
-                          ]
-                        : [
-                            const Color(0xFF10B981),
-                            Color.lerp(
-                              const Color(0xFF059669),
-                              const Color(0xFF047857),
-                              _gradientAnimation.value,
-                            )!,
-                            const Color(0xFF047857),
-                            Color.lerp(
-                              const Color(0xFF065F46),
-                              const Color(0xFF064E3B),
-                              _gradientAnimation.value,
-                            )!,
-                          ],
-                    stops: const [0.0, 0.3, 0.7, 1.0],
+                    colors: [
+                      const Color(0xFF0F2922),
+                      Color.lerp(
+                        const Color(0xFF13332A),
+                        const Color(0xFF163A30),
+                        _gradientAnimation.value,
+                      )!,
+                      const Color(0xFF0F2922),
+                    ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF10B981)
-                          .withOpacity(isDark ? 0.12 : 0.25),
+                      color: const Color(0xFF064E3B)
+                          .withOpacity(isDark ? 0.35 : 0.18),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -275,62 +256,89 @@ class _SettingsScreenState extends State<SettingsScreen>
                     SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 20, 14),
                         child: Column(
                           children: [
-                            // ✅ ROW: Back Button + Title + Verified Badge
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                _buildGlassIconButton(
-                                  icon: Icons.arrow_back_ios_new_rounded,
-                                  onTap: () => Navigator.pop(context),
-                                ),
-                                const Text(
-                                  'PENGATURAN',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    letterSpacing: 2.5,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.18),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.25),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
+                            // ✅ TOP BAR: Back Button + Logo COTA Tengah Besar (Tanpa Teks Pengaturan) + Verified Badge
+                            SizedBox(
+                              height: 60,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Icon(Icons.verified_rounded,
-                                          color: Colors.white, size: 12),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Aktif',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
+                                      _buildGlassIconButton(
+                                        icon: Icons.arrow_back_ios_new_rounded,
+                                        onTap: () => Navigator.pop(context),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.18),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color:
+                                                Colors.white.withOpacity(0.25),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.verified_rounded,
+                                                color: Colors.white, size: 12),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Aktif',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-                              ],
+                                  IgnorePointer(
+                                    child: SizedBox(
+                                      width: 72,
+                                      height: 60,
+                                      child: Transform.translate(
+                                        offset: const Offset(0, 6),
+                                        child: Transform.scale(
+                                          scale: 1.55,
+                                          child: Image.asset(
+                                            'assets/logo_cota.png',
+                                            fit: BoxFit.contain,
+                                            filterQuality: FilterQuality.high,
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                              return const Icon(
+                                                Icons.eco_rounded,
+                                                color: Color(0xFF6EE7B7),
+                                                size: 32,
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
 
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 12),
 
                             // Profile Info Card (Glassmorphic) + ✅ Avatar Emoji
                             Container(
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: Colors.black.withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(16),
@@ -456,7 +464,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       iconBgColor: const Color(0xFFDBEAFE),
                       iconColor: const Color(0xFF2563EB),
                       title: 'Notifikasi Push',
-                      subtitle: 'Peringatan status penyiraman & pH',
+                      subtitle: 'Peringatan status penyiraman & pH air',
                       trailing: Switch(
                         value: _isNotificationEnabled,
                         onChanged: _toggleNotification,
@@ -616,8 +624,24 @@ class _SettingsScreenState extends State<SettingsScreen>
                                     : Colors.grey.shade300,
                               ),
                               const SizedBox(width: 12),
-                              const Icon(Icons.eco_rounded,
-                                  color: Color(0xFF10B981), size: 16),
+                              SizedBox(
+                                width: 30,
+                                height: 28,
+                                child: Transform.translate(
+                                  offset: const Offset(0, 2),
+                                  child: Transform.scale(
+                                    scale: 1.4,
+                                    child: Image.asset(
+                                      'assets/logo_cota.png',
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                          Icons.eco_rounded,
+                                          color: Color(0xFF10B981),
+                                          size: 16),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               const SizedBox(width: 12),
                               Container(
                                 width: 40,
@@ -742,23 +766,28 @@ class _SettingsScreenState extends State<SettingsScreen>
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: isDark ? Theme.of(context).cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.06) : Colors.grey.shade100,
-          width: 1,
+          color: isDark
+              ? iconColor.withOpacity(0.20)
+              : iconColor.withOpacity(0.14),
+          width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.25 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: isDark
+                ? Colors.black.withOpacity(0.32)
+                : iconColor.withOpacity(0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+            spreadRadius: -3,
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           splashColor: Colors.grey.withOpacity(0.1),
           child: Padding(
@@ -840,7 +869,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         backgroundColor: isDark ? Theme.of(context).cardColor : Colors.white,
         title: Row(
@@ -884,7 +913,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text('Batal',
                 style: TextStyle(
                     color:
@@ -893,11 +922,17 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
+              final mqttService =
+                  Provider.of<MQTTService>(this.context, listen: false);
+              final deviceProvider =
+                  Provider.of<DeviceProvider>(this.context, listen: false);
+              Navigator.pop(dialogContext);
+              await mqttService.disconnect();
+              deviceProvider.clear();
               await authService.logout();
-              if (!context.mounted) return;
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
+              if (!mounted) return;
+              Navigator.of(this.context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
                 (route) => false,
               );
             },
@@ -927,23 +962,26 @@ class _SettingsScreenState extends State<SettingsScreen>
         backgroundColor: isDark ? Theme.of(context).cardColor : Colors.white,
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isDark
-                      ? [
-                          const Color(0xFF064E3B),
-                          const Color(0xFF065F46),
-                        ]
-                      : [const Color(0xFFD1FAE5), const Color(0xFFA7F3D0)],
+            SizedBox(
+              width: 50,
+              height: 46,
+              child: Transform.translate(
+                offset: const Offset(0, 4),
+                child: Transform.scale(
+                  scale: 1.4,
+                  child: Image.asset(
+                    'assets/logo_cota.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.eco_rounded,
+                      color: Color(0xFF10B981),
+                      size: 24,
+                    ),
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.eco_rounded,
-                  color: Color(0xFF10B981), size: 24),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Text('Tentang COTA',
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
